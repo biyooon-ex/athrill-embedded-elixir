@@ -1,37 +1,42 @@
 # Athrill3 で動かす Embedded Elixir
 
-実機に書き込むファームウェアをそのまま [Athrill3](https://github.com/toppers/athrill) で起動し，ボードが手元になくても起動や通信のテストを繰り返せるようにする．[びよ〜ん](https://github.com/biyooon-ex) では，**ESP32-S3 上の [AtomVM](https://github.com/atomvm/AtomVM)** と **Raspberry Pi Zero 2 W 上の [Nerves](https://nerves-project.org/)** を対象に実験を進めている．
+実機が手元になくても，公式の手順で作ったファームウェアを [Athrill3](https://github.com/toppers/athrill) で起動し，公式サンプルを試せるようにする．まず [Nerves](https://nerves.hexdocs.pm/)，次に [AtomVM](https://github.com/atomvm/AtomVM) に取り組む．
 
 **[作業計画と進捗（Issue #1）](https://github.com/biyooon-ex/athrill-embedded-elixir/issues/1)**
 
-## 何を確かめるか
+## 当面の必達目標
 
-1. **公式ファームウェアの起動**　配布イメージを改変せずに起動する．AtomVM では仮想フラッシュのアプリ領域に Erlang または Elixir の公式サンプルを追加し，Nerves では IEx から [VintageNet の公式サンプル](https://github.com/nerves-livebook/nerves_livebook/blob/v0.19.7/priv/samples/networking/vintage_net.livemd) の式を実行する．
-2. **別の実機からの SSH 接続**　Athrill3 を動かすホストと同じ LAN 上の別の PC から `ssh nerves.local` を実行し，仮想の Raspberry Pi 上で IEx を操作する．
-3. **ボード間の通信**　Athrill3 上の ESP32-S3 から [ZenohexPico](https://github.com/biyooon-ex/zenohex_pico) でメッセージを送信し，同じく Athrill3 上の Raspberry Pi で [Zenohex](https://github.com/biyooon-ex/zenohex) を使って受信する．その後，[GiocciPico](https://github.com/biyooon-ex/giocci_pico_example) から処理を依頼し，結果が返るところまで検証する．
+Athrill3 にすでにあるボードモデルを使い，各環境で **デフォルトファームウェアの起動 → 公式サンプルの実行** までを確認する．実機向けのファームウェアやサンプルには手を加えず，必要な対応は Athrill 側で行う．Nerves や AtomVM の利用者が，びよ〜んのソフトウェアを導入せずに再現できることを目指す．
 
-通信に必要な NIF（ネイティブコード）を組み込む場合は，通信用のビルドを別に用意し，公式配布イメージの起動試験も継続する．
+### 1. Nerves
 
-## 試作で確認できたこと
+[athrill-target-armv8a](https://github.com/hakoniwalab/athrill-target-armv8a) の既存の2機種を対象にする．
 
-| 対象 | 確認済みの範囲 | 次の検証 |
+| ボード | Nerves の `MIX_TARGET` | Athrill のボード名 |
 | --- | --- | --- |
-| ESP32-S3 | AtomVM 公式イメージ4本のハッシュとフラッシュ配置を確認した．Athrill3 での起動は未確認． | Xtensa LX7 の CPU ターゲットを試作し，UART から文字列を出力する． |
-| Raspberry Pi Zero 2 W（`rpi0_2`） | 公式の [Nerves Livebook v0.19.7](https://github.com/nerves-livebook/nerves_livebook/releases/tag/v0.19.7) を起動し，別の Athrill3 Linux ゲストから `ssh nerves.local` で IEx に接続した． | 物理 LAN 上の別の PC から同じ操作を再現する． |
+| Raspberry Pi Zero 2 W | [`rpi0_2`](https://github.com/nerves-project/nerves_system_rpi0_2) | `zero2w` |
+| Raspberry Pi 4 Model B | [`rpi4`](https://github.com/nerves-project/nerves_system_rpi4) | `pi4` |
 
-参考として，ESP32-C3 向けの試作では AtomVM の公式 Hello World が動作した．C3 は RISC-V，S3 はデュアルコアの Xtensa LX7 を搭載するため，S3 の起動は独立に検証する．
+まず [公式ガイド](https://nerves.hexdocs.pm/) に沿って `mix nerves.new hello_nerves` で生成したプロジェクトを変更せず，それぞれの機種向けにビルドする．両機種で IEx の起動と式の評価を確認する．
 
-## このリポジトリに残すもの
+次に [Nerves Examples](https://github.com/nerves-project/nerves_examples) のアプリを両機種で動かす．最初の候補は [blinky](https://github.com/nerves-project/nerves_examples/tree/main/blinky) で，仮想ボード上で ACT LED の点滅を確認する．
 
-ここでは，複数のプロジェクトにまたがる作業計画，実験記録，関連する Issue・PR へのリンクを管理する．試作コードや比較用のスクリプトは，実装先を検討する間，一時的に置くことがある．
+### 2. AtomVM
 
-| 成果物 | 提案先 |
-| --- | --- |
-| Nerves の起動機能，実行手順，回帰試験 | [athrill-target-armv8a](https://github.com/hakoniwalab/athrill-target-armv8a) |
-| Xtensa の命令実行，ESP32-S3 の起動処理，AtomVM の実行例 | Xtensa 専用ターゲット（新設先は上流と相談） |
-| ボード定義，共用できる周辺機器モデル | [athrill-device](https://github.com/hakoniwalab/athrill-device) |
-| ライブラリやアプリの結合試験と CI | [zenohex_pico](https://github.com/biyooon-ex/zenohex_pico)，[zenohex](https://github.com/biyooon-ex/zenohex)，[giocci_platform](https://github.com/biyooon-ex/giocci_platform) など |
+[athrill-target-stm32](https://github.com/hakoniwalab/athrill-target-stm32) の STM32 ボードを使う．試作実績のある **NUCLEO-H743ZI** から始める．同じく既存の **NUCLEO-F767ZI** も検証候補とする．
 
-既存プロジェクトへの変更は，原則として `biyooon-ex` 配下の fork から PR を送る．実装と一緒に，手順，スクリプト，テストも提案する．取り込み後は，各プロジェクトの利用者がそのリポジトリだけで再現できることを確認し，ここにある一時的な実装を保守先へのリンクに置き換える．
+まず [公式の STM32 向け手順](https://github.com/atomvm/AtomVM/blob/v0.7.0-beta.0/doc/src/build-instructions.md#building-for-stm32) に従い，標準設定のファームウェアをビルドして UART で VM の起動を確認する．次に，同じファームウェアで公式サンプルの [HelloWorld.ex](https://github.com/atomvm/AtomVM/blob/v0.7.0-beta.0/examples/elixir/HelloWorld.ex) などを実行し，出力と戻り値を確かめる．
 
-実験を記録するときは，対象機種，ファームウェアの版とハッシュ，Athrill のコミット，実行手順，期待値と実測結果を記載する．通信試験では，接続元が仮想ゲストか別の実機かも明記する．
+## その後の計画
+
+1. **通信機能**　Athrill3 を動かすホストと同じ LAN 上の別の実機から `ssh nerves.local` で仮想の Nerves に接続し，IEx を操作できるようにする．続いて，仮想ボード間で [ZenohexPico](https://github.com/biyooon-ex/zenohex_pico) から [Zenohex](https://github.com/biyooon-ex/zenohex) への配信と，[Giocci](https://github.com/biyooon-ex/giocci_platform) の処理要求・応答を検証する．
+2. **ターゲットの追加**　びよ〜んで使う ESP32-S3（AtomVM）と Raspberry Pi 5（Nerves）への対応を進める．
+3. **CI への組み込み**　最後に，びよ〜んの各プロジェクトの CI で起動から通信までの回帰試験を自動実行する．
+
+## このリポジトリの役割
+
+[びよ〜ん](https://github.com/biyooon-ex) での実験結果と，複数のプロジェクトにまたがる Issue・PR をここにまとめる．実装先を検討する間は試作コードを一時的に置くこともある．
+
+- 起動機能，手順，スクリプト，テストは，対応する Athrill のターゲットや [athrill-device](https://github.com/hakoniwalab/athrill-device) にまとめて提案する．
+- びよ〜ん固有の結合試験は，各ライブラリやアプリのリポジトリで保守する．
+- 既存プロジェクトへの変更は，原則として `biyooon-ex` 配下の fork から PR を送る．取り込み後は，移管先の手順だけで再現できることを確かめ，試作コードを保守先へのリンクに置き換える．
