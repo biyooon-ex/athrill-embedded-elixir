@@ -10,28 +10,43 @@ Athrill3 にすでにあるボードモデルを使い，各環境で **デフ�
 
 ### 1. Nerves
 
-[athrill-target-armv8a](https://github.com/hakoniwalab/athrill-target-armv8a) の既存の2機種を対象にする．
+`mix nerves.new hello_nerves` で生成したプロジェクトのソースと設定を変更せず，次の3機種向けにビルドした．いずれも Athrill3 上でシリアル IEx を起動し，式の評価と `poweroff` による終了を確認した．
 
-| ボード | Nerves の `MIX_TARGET` | Athrill のボード名 |
-| --- | --- | --- |
-| Raspberry Pi Zero 2 W | [`rpi0_2`](https://github.com/nerves-project/nerves_system_rpi0_2) | `zero2w` |
-| Raspberry Pi 4 Model B | [`rpi4`](https://github.com/nerves-project/nerves_system_rpi4) | `pi4` |
+| ボード | Nerves の `MIX_TARGET` | Athrill の `--board` | 検証に使った変更 |
+| --- | --- | --- | --- |
+| Raspberry Pi Zero 2 W | [`rpi0_2`](https://github.com/nerves-project/nerves_system_rpi0_2) | `zero2w` | [PR #72](https://github.com/hakoniwalab/athrill-target-armv8a/pull/72) |
+| Raspberry Pi 4 Model B | [`rpi4`](https://github.com/nerves-project/nerves_system_rpi4) | `pi4` | [PR #72](https://github.com/hakoniwalab/athrill-target-armv8a/pull/72) |
+| Raspberry Pi 5 | [`rpi5`](https://github.com/nerves-project/nerves_system_rpi5) | `pi5` | [PR #73](https://github.com/hakoniwalab/athrill-target-armv8a/pull/73) |
 
-まず [公式ガイド](https://nerves.hexdocs.pm/) に沿って `mix nerves.new hello_nerves` で生成したプロジェクトを変更せず，それぞれの機種向けにビルドする．両機種で IEx の起動と式の評価を確認する．
+[検証時の手順と起動ログの見方](https://github.com/biyooon-ex/athrill-target-armv8a/blob/9876a274d72d82ff6e6c2b04f6ab45924a0e198b/docs/nerves.md)を参照．上流へのマージ後に，上流の手順だけで再現できることを改めて確認する．
 
-次に [Nerves Examples](https://github.com/nerves-project/nerves_examples) のアプリを両機種で動かす．最初の候補は [blinky](https://github.com/nerves-project/nerves_examples/tree/main/blinky) で，仮想ボード上で ACT LED の点滅を確認する．
+次は [Nerves Examples の blinky](https://github.com/nerves-project/nerves_examples/tree/main/blinky) を無改造で実行し，仮想ボード上で ACT LED が点滅することを3機種それぞれで確認する．
 
 ### 2. AtomVM
 
-[athrill-target-stm32](https://github.com/hakoniwalab/athrill-target-stm32) の STM32 ボードを使う．試作実績のある **NUCLEO-H743ZI** から始める．同じく既存の **NUCLEO-F767ZI** も検証候補とする．
+びよ〜んの主対象である **ESP32-S3** から始め，次に **ESP32-C3** で同じ試験を行う．[ESP32-S3](https://github.com/hakoniwalab/athrill-target-xtensa/pull/4) と [ESP32-C3](https://github.com/hakoniwalab/athrill-target-riscv/pull/35) では，Athrill の開発者が [AtomVM v0.6.6 の公式配布イメージ](https://github.com/atomvm/AtomVM/releases/tag/v0.6.6) を無改造で起動し，Erlang 版の `hello_world` が正常終了することを確認している．
 
-まず [公式の STM32 向け手順](https://github.com/atomvm/AtomVM/blob/v0.7.0-beta.0/doc/src/build-instructions.md#building-for-stm32) に従い，標準設定のファームウェアをビルドして UART で VM の起動を確認する．次に，同じファームウェアで公式サンプルの [HelloWorld.ex](https://github.com/atomvm/AtomVM/blob/v0.7.0-beta.0/examples/elixir/HelloWorld.ex) などを実行し，出力と戻り値を確かめる．
+びよ〜んでも起動と [Erlang 版](https://github.com/atomvm/AtomVM/blob/v0.6.6/examples/erlang/hello_world.erl)の実行を再現する．続いて，同じファームウェアで公式の Elixir 版 [HelloWorld.ex](https://github.com/atomvm/AtomVM/blob/v0.6.6/examples/elixir/HelloWorld.ex) を実行し，UART 出力と戻り値を確認する．
+
+[STM32](https://github.com/hakoniwalab/athrill-target-stm32) の NUCLEO-H743ZI は追加の検証対象とし，NUCLEO-F767ZI も候補に残す．
+
+## 検証の基準にするバージョン
+
+各タグをソースからビルドする際は，Athrill 本体や `athrill-device` などの依存先を，そのタグの `versions.txt` が指定するコミットにそろえる．
+
+| 対象 | Athrill のターゲットとタグ | 依存リポジトリの指定 |
+| --- | --- | --- |
+| Raspberry Pi | [athrill-target-armv8a v0.2.0](https://github.com/hakoniwalab/athrill-target-armv8a/tree/v0.2.0) | [versions.txt](https://github.com/hakoniwalab/athrill-target-armv8a/blob/v0.2.0/versions.txt) |
+| ESP32-S3 | [athrill-target-xtensa v0.1.0](https://github.com/hakoniwalab/athrill-target-xtensa/tree/v0.1.0) | [versions.txt](https://github.com/hakoniwalab/athrill-target-xtensa/blob/v0.1.0/versions.txt) |
+| ESP32-C3 | [athrill-target-riscv v0.3.0](https://github.com/hakoniwalab/athrill-target-riscv/tree/v0.3.0) | [versions.txt](https://github.com/hakoniwalab/athrill-target-riscv/blob/v0.3.0/versions.txt) |
+
+Pi 5 では v0.2.0 で Raspberry Pi OS が起動する．Nerves の `rpi5` には追加の [Cortex-A76 命令への対応](https://github.com/hakoniwalab/athrill-target-armv8a/issues/69) が必要で，検証には PR #73 のビルドを使った．Zero 2 W と Pi 4 では，PR #72 の起動スクリプトと v0.1.1 の配布バイナリの組み合わせでも動作を確認した．
 
 ## その後の計画
 
-1. **通信機能**　Athrill3 を動かすホストと同じ LAN 上の別の実機から `ssh nerves.local` で仮想の Nerves に接続し，IEx を操作できるようにする．続いて，仮想ボード間で [ZenohexPico](https://github.com/biyooon-ex/zenohex_pico) から [Zenohex](https://github.com/biyooon-ex/zenohex) への配信と，[Giocci](https://github.com/biyooon-ex/giocci_platform) の処理要求・応答を検証する．
-2. **ターゲットの追加**　びよ〜んで使う ESP32-S3（AtomVM）と Raspberry Pi 5（Nerves）への対応を進める．
-3. **CI への組み込み**　最後に，びよ〜んの各プロジェクトの CI で起動から通信までの回帰試験を自動実行する．
+3. **ネットワーク**　パスワードなしの仮想 Wi-Fi で AtomVM の UDP・TCP 通信を再現する．Nerves では，Athrill3 のホストと同じ LAN 上の別の実機から `ssh nerves.local` で IEx を操作する．さらに，仮想ボード間で TCP の往復を確認する．
+4. **びよ〜んの結合試験**　[ZenohexPico のビルド手順](https://github.com/biyooon-ex/zenohex_pico/blob/main/FOR_DEVELOPERS.md)に合わせ，まず ESP32-S3 で標準の AtomVM v0.7.0-beta.0 を検証する．次に zenoh-pico を組み込んだファームウェアを起動し，[ZenohexPico](https://github.com/biyooon-ex/zenohex_pico) から [Zenohex](https://github.com/biyooon-ex/zenohex) への配信と，[GiocciPico](https://github.com/biyooon-ex/giocci_pico_example) から [Giocci](https://github.com/biyooon-ex/giocci_platform) への処理要求・応答を確認する．
+5. **CI への組み込み**　びよ〜んの各プロジェクトで起動から通信までの回帰試験を自動化する．電源投入からの試験を残しつつ，スナップショットからの再開による時間短縮も検討する．
 
 ## このリポジトリの役割
 
